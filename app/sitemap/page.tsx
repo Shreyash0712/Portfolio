@@ -1,95 +1,143 @@
-import Link from 'next/link';
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { projects as projectsSchema, blogs as blogsSchema } from "@/lib/schema";
 import { eq, desc } from "drizzle-orm";
-import { Metadata } from 'next';
+import { Metadata } from "next";
+import PageHeader from "@/components/layout/PageHeader";
+import { SpotlightCard } from "@/components/motion/Reveal";
 
 export const metadata: Metadata = {
-  title: 'Sitemap | Portfolio',
-  description: 'A directory of all pages on the website.',
+  title: "Sitemap | Shreyash Swami",
+  description: "A directory of all pages on the website.",
 };
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export default async function SitemapPage() {
-  const projects = await db.select({ title: projectsSchema.title, slug: projectsSchema.slug })
-    .from(projectsSchema)
-    .where(eq(projectsSchema.isPublished, true))
-    .orderBy(desc(projectsSchema.publishedAt));
+  let projects: { title: string; slug: string }[] = [];
+  let blogs: { title: string; slug: string }[] = [];
 
-  const blogs = await db.select({ title: blogsSchema.title, slug: blogsSchema.slug })
-    .from(blogsSchema)
-    .where(eq(blogsSchema.isPublished, true))
-    .orderBy(desc(blogsSchema.publishedAt));
+  try {
+    projects = await db
+      .select({ title: projectsSchema.title, slug: projectsSchema.slug })
+      .from(projectsSchema)
+      .where(eq(projectsSchema.isPublished, true))
+      .orderBy(desc(projectsSchema.publishedAt));
+  } catch {
+    projects = [];
+  }
+
+  try {
+    blogs = await db
+      .select({ title: blogsSchema.title, slug: blogsSchema.slug })
+      .from(blogsSchema)
+      .where(eq(blogsSchema.isPublished, true))
+      .orderBy(desc(blogsSchema.publishedAt));
+  } catch {
+    blogs = [];
+  }
 
   const staticPages = [
     { label: "Home", href: "/" },
     { label: "About", href: "/about" },
     { label: "Projects", href: "/projects" },
-    { label: "Blog", href: "/blogs" },
+    { label: "Blogs", href: "/blogs" },
     { label: "Contact", href: "/contact" },
     { label: "Resume", href: "/resume" },
   ];
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-20 min-h-screen">
-      <h1 className="text-4xl font-bold mb-6 tracking-tight text-foreground">Sitemap</h1>
-      <p className="text-text-muted mb-16 text-lg">A complete directory of all pages on this website.</p>
+    <main className="flex-1 px-6 md:px-10 pb-24">
+      <div className="max-w-5xl mx-auto">
+        <PageHeader
+          eyebrow="Directory"
+          title="Sitemap"
+          subtitle="A structured index of every route and published entry across the portfolio."
+        />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-        {/* Core Pages */}
-        <div>
-          <h2 className="text-xl font-semibold mb-6 pb-3 border-b border-border-primary text-foreground">Main Pages</h2>
-          <ul className="flex flex-col gap-4">
-            {staticPages.map((page) => (
-              <li key={page.href}>
-                <Link href={page.href} className="text-text-muted hover:text-foreground transition-colors flex items-center gap-2 group text-sm">
-                  <span className="text-text-muted opacity-50 group-hover:text-foreground group-hover:opacity-100 transition-colors text-xs font-mono">/</span>
-                  {page.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <SpotlightCard className="p-6 glass-panel">
+            <div className="relative z-10">
+              <h2 className="font-mono text-xs uppercase tracking-[0.18em] text-text-muted mb-5 pb-3 border-b border-border-primary">
+                01 / Main Pages
+              </h2>
+              <ul className="flex flex-col gap-3">
+                {staticPages.map((page) => (
+                  <li key={page.href}>
+                    <Link
+                      href={page.href}
+                      className="text-sm text-text-secondary hover:text-accent transition-colors flex items-center gap-2 group"
+                    >
+                      <span className="text-text-muted group-hover:text-accent font-mono text-xs">
+                        /
+                      </span>
+                      {page.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </SpotlightCard>
 
-        {/* Projects */}
-        <div>
-          <h2 className="text-xl font-semibold mb-6 pb-3 border-b border-border-primary text-foreground">Projects</h2>
-          {projects.length === 0 ? (
-            <p className="text-text-muted italic text-sm">No projects published yet.</p>
-          ) : (
-            <ul className="flex flex-col gap-4">
-              {projects.map((project) => (
-                <li key={project.slug}>
-                  <Link href={`/projects/${project.slug}`} className="text-text-muted hover:text-foreground transition-colors flex items-center gap-2 group text-sm">
-                    <span className="text-text-muted opacity-50 group-hover:text-foreground group-hover:opacity-100 transition-colors text-xs font-mono">/</span>
-                    {project.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+          <SpotlightCard className="p-6 glass-panel">
+            <div className="relative z-10">
+              <h2 className="font-mono text-xs uppercase tracking-[0.18em] text-text-muted mb-5 pb-3 border-b border-border-primary">
+                02 / Projects
+              </h2>
+              {projects.length === 0 ? (
+                <p className="text-text-muted italic text-xs">
+                  No projects published yet.
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-3">
+                  {projects.map((project) => (
+                    <li key={project.slug}>
+                      <Link
+                        href={`/projects/${project.slug}`}
+                        className="text-sm text-text-secondary hover:text-accent transition-colors flex items-center gap-2 group"
+                      >
+                        <span className="text-text-muted group-hover:text-accent font-mono text-xs">
+                          /
+                        </span>
+                        <span className="line-clamp-1">{project.title}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </SpotlightCard>
 
-        {/* Blogs */}
-        <div>
-          <h2 className="text-xl font-semibold mb-6 pb-3 border-b border-border-primary text-foreground">Blog Posts</h2>
-          {blogs.length === 0 ? (
-            <p className="text-text-muted italic text-sm">No blog posts published yet.</p>
-          ) : (
-            <ul className="flex flex-col gap-4">
-              {blogs.map((blog) => (
-                <li key={blog.slug}>
-                  <Link href={`/blogs/${blog.slug}`} className="text-text-muted hover:text-foreground transition-colors flex items-center gap-2 group text-sm">
-                    <span className="text-text-muted opacity-50 group-hover:text-foreground group-hover:opacity-100 transition-colors text-xs font-mono">/</span>
-                    {blog.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <SpotlightCard className="p-6 glass-panel">
+            <div className="relative z-10">
+              <h2 className="font-mono text-xs uppercase tracking-[0.18em] text-text-muted mb-5 pb-3 border-b border-border-primary">
+                03 / Blog Posts
+              </h2>
+              {blogs.length === 0 ? (
+                <p className="text-text-muted italic text-xs">
+                  No blog posts published yet.
+                </p>
+              ) : (
+                <ul className="flex flex-col gap-3">
+                  {blogs.map((blog) => (
+                    <li key={blog.slug}>
+                      <Link
+                        href={`/blogs/${blog.slug}`}
+                        className="text-sm text-text-secondary hover:text-accent transition-colors flex items-center gap-2 group"
+                      >
+                        <span className="text-text-muted group-hover:text-accent font-mono text-xs">
+                          /
+                        </span>
+                        <span className="line-clamp-1">{blog.title}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </SpotlightCard>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

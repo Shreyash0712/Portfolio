@@ -3,43 +3,29 @@
 import { usePathname, useRouter } from "next/navigation";
 import React, { useEffect, useState, useRef, useCallback } from "react";
 
-/**
- * CloudTransition — adaptive page transition.
- *
- * Fast loads (< 300ms):  quick white fade in → fade out.  No clouds.
- * Slow loads (> 300ms):  fade in → clouds close → wait → clouds open.
- *
- * Two independent "ready" flags gate the opening:
- *   • closingDone — the cloud-close animation has finished
- *   • pageLoaded  — Next.js has swapped the pathname
- * Clouds only open once BOTH are true, so the animation never reverses
- * mid-close and content never leaks through.
- */
-
 type Phase =
-  | "hidden"    // nothing rendered
-  | "fading"    // backdrop fading in (fast-path start)
-  | "prepare"   // clouds mounted off-screen, no transition
-  | "closing"   // clouds sweeping shut (CSS transition)
-  | "closed"    // clouds fully shut
-  | "opening"   // clouds parting (CSS transition)
-  | "fade-out"; // backdrop fading out (fast-path end)
+  | "hidden"
+  | "fading"
+  | "prepare"
+  | "closing"
+  | "closed"
+  | "opening"
+  | "fade-out";
 
-const CLOSE_DURATION = 1200; // ms – cloud close animation
-const OPEN_DURATION = 1200; // ms – cloud open animation
-const FADE_DURATION = 250;  // ms – fast-path backdrop fade
-const ESCALATION_DELAY = 100;  // ms – wait before escalating to gates
+const CLOSE_DURATION = 900;
+const OPEN_DURATION = 900;
+const FADE_DURATION = 220;
+const ESCALATION_DELAY = 120;
 
 export default function CloudTransition() {
   const pathname = usePathname();
   const router = useRouter();
 
-  const [phase, setPhase] = useState<Phase>("closed"); // initial load = clouds shut
+  const [phase, setPhase] = useState<Phase>("closed");
   const currentPathRef = useRef(pathname);
   const isNavigatingRef = useRef(false);
   const usedCloudsRef = useRef(false);
 
-  // Two flags for the slow-path gate
   const [closingDone, setClosingDone] = useState(false);
   const [pageLoaded, setPageLoaded] = useState(false);
 
@@ -59,22 +45,20 @@ export default function CloudTransition() {
     timersRef.current.push(setTimeout(fn, ms));
   }, []);
 
-  // ── 1. Initial Load: closed → opening → hidden ──────────────────────
+  // Initial Load: closed -> opening -> hidden
   useEffect(() => {
-    later(() => setPhase("opening"), 100);
-    later(() => setPhase("hidden"), 100 + OPEN_DURATION);
+    later(() => setPhase("opening"), 60);
+    later(() => setPhase("hidden"), 60 + OPEN_DURATION);
     return clearTimers;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ── prepare → closing on next paint ─────────────────────────────────
+  // prepare -> closing on next paint
   useEffect(() => {
     if (phase !== "prepare") return;
     const raf1 = requestAnimationFrame(() => {
       const raf2 = requestAnimationFrame(() => {
         setPhase("closing");
-
-        // Mark closing done after the animation finishes
         later(() => {
           setPhase("closed");
           setClosingDone(true);
@@ -85,7 +69,7 @@ export default function CloudTransition() {
     timersRef.current.push(raf1 as unknown as ReturnType<typeof setTimeout>);
   }, [phase, later]);
 
-  // ── 2. Intercept link clicks ────────────────────────────────────────
+  // Intercept link clicks
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -94,7 +78,11 @@ export default function CloudTransition() {
       if (!anchor || !anchor.href || anchor.target === "_blank") return;
 
       let url: URL;
-      try { url = new URL(anchor.href); } catch { return; }
+      try {
+        url = new URL(anchor.href);
+      } catch {
+        return;
+      }
 
       if (url.origin !== window.location.origin) return;
       if (url.pathname === currentPathRef.current) return;
@@ -108,13 +96,9 @@ export default function CloudTransition() {
 
       clearTimers();
 
-      // Start with just a subtle backdrop fade
       setPhase("fading");
-
-      // Push route immediately — the backdrop hides the DOM swap
       router.push(url.pathname + url.search + url.hash);
 
-      // If page hasn't loaded in ESCALATION_DELAY, bring in the clouds
       escalationRef.current = setTimeout(() => {
         usedCloudsRef.current = true;
         setPhase("prepare");
@@ -123,42 +107,37 @@ export default function CloudTransition() {
 
     document.addEventListener("click", handleClick);
     return () => document.removeEventListener("click", handleClick);
-  }, [router, clearTimers, later]);
+  }, [router, clearTimers]);
 
-  // ── 3. Pathname changed = page loaded ───────────────────────────────
+  // Pathname changed = page loaded
   useEffect(() => {
     if (pathname === currentPathRef.current) return;
     currentPathRef.current = pathname;
 
-    // Cancel escalation if it hasn't fired yet (fast path)
     if (escalationRef.current) {
       clearTimeout(escalationRef.current);
       escalationRef.current = null;
     }
 
     if (!usedCloudsRef.current) {
-      // ── Fast path: just fade out the backdrop ──
-      // Small delay to ensure the backdrop is fully opaque first
       later(() => {
         setPhase("fade-out");
         later(() => {
           setPhase("hidden");
           isNavigatingRef.current = false;
         }, FADE_DURATION);
-      }, 50);
+      }, 40);
     } else {
-      // ── Slow path: signal that the page is ready ──
       setPageLoaded(true);
     }
-  }, [pathname, later, clearTimers]);
+  }, [pathname, later]);
 
-  // ── 4. Slow-path gate: open clouds when BOTH flags are true ─────────
+  // Slow-path gate
   useEffect(() => {
     if (!closingDone || !pageLoaded) return;
 
     later(() => {
       setPhase("opening");
-
       later(() => {
         setPhase("hidden");
         isNavigatingRef.current = false;
@@ -166,28 +145,29 @@ export default function CloudTransition() {
         setClosingDone(false);
         setPageLoaded(false);
       }, OPEN_DURATION);
-    }, 50);
+    }, 40);
   }, [closingDone, pageLoaded, later]);
 
-  // ── Render ───────────────────────────────────────────────────────────
   if (phase === "hidden") return null;
 
-  const showClouds = phase === "prepare" || phase === "closing"
-    || phase === "closed" || phase === "opening";
+  const showShutters =
+    phase === "prepare" ||
+    phase === "closing" ||
+    phase === "closed" ||
+    phase === "opening";
   const isClosed = phase === "closing" || phase === "closed";
   const shouldAnimate = phase !== "prepare";
 
-  // Cloud positions
-  const topOffset = showClouds && isClosed ? "0" : "-120vh";
-  const bottomOffset = showClouds && isClosed ? "0" : "120vh";
-
-  // Backdrop: opaque whenever we need to hide content
-  const backdropOpaque = phase === "fading" || phase === "prepare"
-    || phase === "closing" || phase === "closed";
+  const topOffset = showShutters && isClosed ? "0" : "-105vh";
+  const bottomOffset = showShutters && isClosed ? "0" : "105vh";
+  const backdropOpaque =
+    phase === "fading" ||
+    phase === "prepare" ||
+    phase === "closing" ||
+    phase === "closed";
 
   return (
     <div className="fixed inset-0 z-[9998] pointer-events-none overflow-hidden">
-      {/* Solid backdrop */}
       <div
         className="absolute inset-0 bg-background"
         style={{
@@ -196,29 +176,41 @@ export default function CloudTransition() {
         }}
       />
 
-      {showClouds && (
+      {showShutters && (
         <>
-          {/* Top Gate */}
           <div
-            className="absolute top-0 left-0 w-full h-[50vh] bg-footer-bg border-b border-border-primary shadow-xl"
+            className="absolute top-0 left-0 w-full h-[50vh] bg-footer-bg border-b border-border-primary flex items-end justify-center pb-4"
             style={{
               transform: `translateY(${topOffset})`,
               transition: shouldAnimate
-                ? `transform ${isClosed ? CLOSE_DURATION : OPEN_DURATION}ms ${isClosed ? "cubic-bezier(0.7, 0, 0.84, 0)" : "cubic-bezier(0.16, 1, 0.3, 1)"}`
+                ? `transform ${isClosed ? CLOSE_DURATION : OPEN_DURATION}ms ${
+                    isClosed
+                      ? "cubic-bezier(0.7, 0, 0.84, 0)"
+                      : "cubic-bezier(0.16, 1, 0.3, 1)"
+                  }`
                 : "none",
             }}
-          />
+          >
+            <span className="font-mono text-[10px] uppercase tracking-[0.35em] text-text-muted/60">
+              Shreyash Swami
+            </span>
+          </div>
 
-          {/* Bottom Gate */}
           <div
-            className="absolute bottom-0 left-0 w-full h-[50vh] bg-footer-bg border-t border-border-primary shadow-[0_-4px_30px_rgba(0,0,0,0.1)]"
+            className="absolute bottom-0 left-0 w-full h-[50vh] bg-footer-bg border-t border-border-primary flex items-start justify-center pt-4"
             style={{
               transform: `translateY(${bottomOffset})`,
               transition: shouldAnimate
-                ? `transform ${isClosed ? CLOSE_DURATION : OPEN_DURATION}ms ${isClosed ? "cubic-bezier(0.7, 0, 0.84, 0)" : "cubic-bezier(0.16, 1, 0.3, 1)"}`
+                ? `transform ${isClosed ? CLOSE_DURATION : OPEN_DURATION}ms ${
+                    isClosed
+                      ? "cubic-bezier(0.7, 0, 0.84, 0)"
+                      : "cubic-bezier(0.16, 1, 0.3, 1)"
+                  }`
                 : "none",
             }}
-          />
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+          </div>
         </>
       )}
     </div>

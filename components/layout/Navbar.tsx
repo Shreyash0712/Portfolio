@@ -4,7 +4,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { FiArrowUpRight } from "react-icons/fi";
 
 const links = [
   { label: "Home", href: "/" },
@@ -23,33 +25,25 @@ export default function Navbar() {
   const [prevPathname, setPrevPathname] = useState(pathname);
   const [scrolled, setScrolled] = useState(false);
 
-  // Helper to determine active link
   const isLinkActive = (href: string) => {
-    if (href === "/") {
-      return currentPath === "/";
-    }
+    if (href === "/") return currentPath === "/";
     return currentPath === href || currentPath.startsWith(`${href}/`);
   };
 
-  // Close menu on route change during render
   if (prevPathname !== pathname) {
     setPrevPathname(pathname);
     setMenuOpen(false);
   }
 
-  // Track scroll position to transition from transparent to frosted glass
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 40);
+      setScrolled(window.scrollY > 36);
     };
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Prevent body scroll when menu is open
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
     return () => {
@@ -59,167 +53,184 @@ export default function Navbar() {
 
   return (
     <>
-      <nav
-        className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 md:px-12 h-[72px] md:h-[80px] transition-all duration-300 ease-in-out ${
-          isHome && !scrolled
-            ? "bg-transparent border-b border-transparent md:-translate-y-full md:opacity-0 md:pointer-events-none"
-            : "bg-background/80 backdrop-blur-md border-b border-border-primary/40 shadow-xs translate-y-0 opacity-100 pointer-events-auto"
-        }`}
-      >
-        {/* Clean Logo without enclosing circle */}
-        <Link href="/" className="flex items-center group py-1" aria-label="Home">
-          <div className="relative h-11 w-11 sm:h-12 sm:w-12 md:h-14 md:w-14 group-hover:scale-105 transition-transform duration-200">
-            <Image
-              src="/Logo.svg"
-              alt="Shreyash Swami Logo"
-              fill
-              className="object-contain dark:invert transition-all duration-300"
-              priority
-              sizes="56px"
-            />
-          </div>
-        </Link>
-
-        {/* Desktop Navigation Links */}
-        <div className="hidden md:flex items-center gap-1 bg-hover-bg/60 px-2.5 py-1.5 rounded-full border border-border-primary/40 backdrop-blur-xs shadow-xs">
-          {links.map(({ label, href }) => {
-            const active = isLinkActive(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={`px-3 py-1 rounded-full text-[11px] font-medium uppercase tracking-[0.18em] transition-all duration-200 ${
-                  active
-                    ? "bg-background text-foreground shadow-xs font-semibold"
-                    : "text-text-muted hover:text-foreground hover:bg-hover-bg/70"
-                }`}
-              >
-                {label}
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* Right Actions (Sponsor & Theme Toggle Only) */}
-        <div className="hidden md:flex items-center gap-3">
+      <header className="fixed top-0 left-0 right-0 z-50 pointer-events-none px-4 sm:px-6 md:px-10 pt-3 md:pt-4">
+        <nav
+          aria-label="Primary navigation"
+          className={`pointer-events-auto mx-auto max-w-6xl flex items-center justify-between transition-all duration-500 ease-out rounded-full ${
+            scrolled
+              ? "px-4 sm:px-5 h-14 md:h-[60px] glass-panel shadow-[0_10px_40px_-15px_rgba(0,0,0,0.18)]"
+              : "px-2 sm:px-4 h-16 md:h-[68px] bg-transparent border border-transparent"
+          }`}
+        >
+          {/* Left: Brand Mark */}
           <Link
-            href="https://github.com/sponsors/Shreyash0712"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-border-primary/50 hover:bg-hover-bg text-text-secondary hover:text-foreground transition-all"
-            title="Sponsor on GitHub"
+            href="/"
+            className="flex items-center gap-2.5 group py-1 shrink-0"
+            aria-label="Shreyash Swami Home"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="11"
-              height="11"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              className="text-pink-500"
-            >
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-            </svg>
-            <span className="text-[11px] tracking-wide">Sponsor</span>
-          </Link>
-          <ThemeToggle />
-        </div>
-
-        {/* Mobile Actions & Hamburger */}
-        <div className="flex items-center gap-2 md:hidden">
-          <ThemeToggle />
-          <button
-            id="mobile-menu-toggle"
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            onClick={() => setMenuOpen((prev) => !prev)}
-            className="p-2 rounded-lg hover:bg-hover-bg text-foreground transition-colors"
-          >
-            <div className="w-5 h-4 flex flex-col justify-between">
-              <span
-                className={`block h-0.5 w-5 bg-foreground rounded transition-all duration-300 origin-center ${
-                  menuOpen ? "rotate-45 translate-y-1.5" : ""
-                }`}
-              />
-              <span
-                className={`block h-0.5 w-5 bg-foreground rounded transition-all duration-300 ${
-                  menuOpen ? "opacity-0" : ""
-                }`}
-              />
-              <span
-                className={`block h-0.5 w-5 bg-foreground rounded transition-all duration-300 origin-center ${
-                  menuOpen ? "-rotate-45 -translate-y-1.5" : ""
-                }`}
+            <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl overflow-hidden border border-border-primary/60 bg-card/70 backdrop-blur-sm p-1 group-hover:border-accent/60 transition-colors">
+              <Image
+                src="/Logo.svg"
+                alt="Shreyash Swami Logo"
+                fill
+                className="object-contain p-1 dark:invert transition-transform duration-300 group-hover:scale-110"
+                priority
+                sizes="40px"
               />
             </div>
-          </button>
-        </div>
-      </nav>
-
-      {/* Mobile Full-Page Overlay */}
-      <div
-        className={`fixed inset-0 z-40 bg-background/95 backdrop-blur-xl flex flex-col items-center justify-center gap-6 transition-all duration-300 md:hidden ${
-          menuOpen
-            ? "opacity-100 pointer-events-auto"
-            : "opacity-0 pointer-events-none"
-        }`}
-      >
-        <div className="flex flex-col items-center gap-4 w-full max-w-xs px-6">
-          <div className="relative h-16 w-16 mb-2">
-            <Image
-              src="/Logo.svg"
-              alt="Logo"
-              fill
-              className="object-contain dark:invert"
-              sizes="64px"
-            />
-          </div>
-          {links.map(({ label, href }, i) => {
-            const active = isLinkActive(href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                onClick={() => setMenuOpen(false)}
-                style={{ transitionDelay: menuOpen ? `${i * 30}ms` : "0ms" }}
-                className={`w-full text-center py-2 text-sm uppercase tracking-[0.2em] font-medium transition-all duration-300 ${
-                  menuOpen
-                    ? "opacity-100 translate-y-0"
-                    : "opacity-0 translate-y-3"
-                } ${
-                  active
-                    ? "text-foreground font-semibold"
-                    : "text-text-muted hover:text-foreground"
-                }`}
-              >
-                {label}
-              </Link>
-            );
-          })}
-
-          <div className="w-12 h-px bg-border-primary my-2" />
-
-          <Link
-            href="https://github.com/sponsors/Shreyash0712"
-            target="_blank"
-            onClick={() => setMenuOpen(false)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-medium border border-border-primary hover:bg-hover-bg text-text-secondary hover:text-foreground transition-all"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              className="text-pink-500"
-            >
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-            </svg>
-            Sponsor
+            <span className="hidden lg:inline-flex items-center gap-1.5 font-display text-sm font-semibold tracking-tight text-foreground">
+              Shreyash
+              <span className="text-accent">.</span>
+            </span>
           </Link>
-        </div>
-      </div>
 
-      {/* Spacer so content doesn't hide under fixed navbar on non-home pages */}
-      {!isHome && <div className="h-[var(--navbar-h)]" />}
+          {/* Center: Floating Pill Nav with Framer Motion layoutId */}
+          <div className="hidden md:flex items-center gap-0.5 bg-card/75 backdrop-blur-xl px-1.5 py-1.5 rounded-full border border-border-primary shadow-xs">
+            {links.map(({ label, href }) => {
+              const active = isLinkActive(href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`relative px-3.5 py-1.5 rounded-full text-[11px] font-mono uppercase tracking-[0.14em] transition-colors duration-200 ${
+                    active
+                      ? "text-primary-foreground font-medium"
+                      : "text-text-muted hover:text-foreground"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="navbar-active-pill"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      className="absolute inset-0 rounded-full bg-primary shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">{label}</span>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Right: Actions */}
+          <div className="hidden md:flex items-center gap-2.5 shrink-0">
+            <Link
+              href="https://github.com/sponsors/Shreyash0712"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] font-mono uppercase tracking-wider border border-border-primary bg-card/80 hover:border-accent/60 hover:bg-hover-bg text-text-secondary hover:text-foreground transition-all group"
+              title="Sponsor on GitHub"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+              <span>Sponsor</span>
+              <FiArrowUpRight className="w-3 h-3 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </Link>
+            <ThemeToggle />
+          </div>
+
+          {/* Mobile: Theme + Hamburger */}
+          <div className="flex items-center gap-2 md:hidden">
+            <ThemeToggle />
+            <button
+              id="mobile-menu-toggle"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((prev) => !prev)}
+              className="w-9 h-9 rounded-full border border-border-primary bg-card/80 flex items-center justify-center text-foreground hover:bg-hover-bg transition-colors cursor-pointer"
+            >
+              <div className="w-4 h-3.5 flex flex-col justify-between">
+                <span
+                  className={`block h-[1.5px] w-4 bg-foreground rounded-full transition-all duration-300 origin-center ${
+                    menuOpen ? "rotate-45 translate-y-[6px]" : ""
+                  }`}
+                />
+                <span
+                  className={`block h-[1.5px] w-4 bg-foreground rounded-full transition-all duration-300 ${
+                    menuOpen ? "opacity-0 scale-x-0" : ""
+                  }`}
+                />
+                <span
+                  className={`block h-[1.5px] w-4 bg-foreground rounded-full transition-all duration-300 origin-center ${
+                    menuOpen ? "-rotate-45 -translate-y-[6px]" : ""
+                  }`}
+                />
+              </div>
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      {/* Mobile Full-Screen Studio Drawer */}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="fixed inset-0 z-40 bg-background/95 backdrop-blur-2xl flex flex-col justify-between px-8 pt-28 pb-12 md:hidden"
+          >
+            <div className="flex flex-col gap-2">
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-text-muted mb-3">
+                Navigation
+              </span>
+              {links.map(({ label, href }, i) => {
+                const active = isLinkActive(href);
+                return (
+                  <motion.div
+                    key={href}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -12 }}
+                    transition={{
+                      delay: i * 0.045,
+                      duration: 0.35,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                  >
+                    <Link
+                      href={href}
+                      onClick={() => setMenuOpen(false)}
+                      className={`flex items-center justify-between py-3 border-b border-border-primary/60 font-display text-3xl font-semibold tracking-tight transition-colors ${
+                        active ? "text-accent" : "text-foreground/85 hover:text-foreground"
+                      }`}
+                    >
+                      <span>{label}</span>
+                      <span className="font-mono text-xs text-text-muted">
+                        0{i + 1}
+                      </span>
+                    </Link>
+                  </motion.div>
+                );
+              })}
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.28 }}
+              className="flex items-center justify-between pt-6"
+            >
+              <Link
+                href="https://github.com/sponsors/Shreyash0712"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMenuOpen(false)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-mono uppercase tracking-wider bg-primary text-primary-foreground"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+                Sponsor on GitHub
+                <FiArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+              <span className="font-mono text-[11px] text-text-muted">
+                &copy; {new Date().getFullYear()}
+              </span>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Spacer for non-home routes */}
+      {!isHome && <div className="h-[calc(var(--navbar-h)+12px)]" />}
     </>
   );
 }

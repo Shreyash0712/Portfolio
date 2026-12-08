@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { FiSearch, FiArrowRight, FiCalendar } from "react-icons/fi";
+import { motion, AnimatePresence } from "framer-motion";
+import { FiSearch, FiArrowRight, FiCalendar, FiX } from "react-icons/fi";
 import { FaStar } from "react-icons/fa6";
+import { SpotlightCard } from "@/components/motion/Reveal";
 
 interface Blog {
   id: string;
@@ -21,6 +23,8 @@ interface BlogListProps {
   hideSearch?: boolean;
 }
 
+const EASE_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
 function formatDate(dateStr: string) {
   try {
     return new Date(dateStr).toLocaleDateString("en-US", {
@@ -33,100 +37,135 @@ function formatDate(dateStr: string) {
   }
 }
 
-export default function BlogList({ initialBlogs, hideSearch = false }: BlogListProps) {
+export default function BlogList({
+  initialBlogs,
+  hideSearch = false,
+}: BlogListProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
-  const filteredBlogs = initialBlogs.filter((blog) => {
-    const query = searchQuery.toLowerCase();
-    const titleMatch = blog.title.toLowerCase().includes(query);
-    const excerptMatch = blog.excerpt?.toLowerCase().includes(query) || false;
-
-    return titleMatch || excerptMatch;
-  });
+  const filteredBlogs = useMemo(() => {
+    const query = searchQuery.toLowerCase().trim();
+    if (!query) return initialBlogs;
+    return initialBlogs.filter((blog) => {
+      const titleMatch = blog.title.toLowerCase().includes(query);
+      const excerptMatch =
+        blog.excerpt?.toLowerCase().includes(query) || false;
+      return titleMatch || excerptMatch;
+    });
+  }, [initialBlogs, searchQuery]);
 
   return (
     <>
       {!hideSearch && (
-        <div className="mb-10 max-w-md">
-          <div className="relative group">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-text-muted group-focus-within:text-foreground transition-colors">
+        <div className="mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="relative group w-full max-w-md">
+            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-text-muted group-focus-within:text-accent transition-colors">
               <FiSearch className="w-4 h-4" />
             </div>
             <input
               type="text"
-              className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm text-foreground bg-hover-bg/60 border border-border-primary rounded-xl focus:bg-background focus:border-foreground/40 focus:outline-hidden transition-all placeholder:text-text-muted"
+              className="w-full pl-11 pr-10 py-3 text-xs sm:text-sm text-foreground bg-card border border-border-primary rounded-full focus:border-accent/60 focus:outline-hidden transition-all placeholder:text-text-muted shadow-xs"
               placeholder="Search articles by title or topic..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-text-muted hover:text-foreground cursor-pointer"
+                aria-label="Clear search"
+              >
+                <FiX className="w-4 h-4" />
+              </button>
+            )}
           </div>
+          <span className="font-mono text-xs text-text-muted shrink-0">
+            {filteredBlogs.length} {filteredBlogs.length === 1 ? "article" : "articles"}
+          </span>
         </div>
       )}
 
       {filteredBlogs.length === 0 ? (
-        <div className="text-center py-16 px-6 rounded-2xl border border-border-primary bg-background/50">
-          <p className="text-text-muted text-sm">No articles found matching &ldquo;{searchQuery}&rdquo;</p>
+        <div className="text-center py-16 px-6 rounded-2xl border border-border-primary bg-card/60">
+          <p className="text-text-muted text-sm">
+            No articles found matching &ldquo;{searchQuery}&rdquo;
+          </p>
           <button
             onClick={() => setSearchQuery("")}
-            className="mt-3 text-xs text-foreground underline underline-offset-4 hover:text-text-secondary cursor-pointer"
+            className="mt-4 px-4 py-2 rounded-full text-xs font-mono uppercase tracking-wider bg-hover-bg text-foreground hover:bg-border-primary transition-colors cursor-pointer"
           >
             Clear search
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredBlogs.map((blog) => (
-            <Link
-              key={blog.id}
-              href={`/blogs/${blog.slug}`}
-              className="group flex flex-col rounded-2xl border border-border-primary bg-background/50 overflow-hidden hover:border-foreground/30 hover:shadow-lg transition-all duration-300"
-            >
-              {/* Cover Image (if available) */}
-              {blog.cover_image_url && (
-                <div className="relative aspect-[16/10] bg-hover-bg overflow-hidden border-b border-border-primary/40">
-                  <Image
-                    src={blog.cover_image_url}
-                    alt={blog.title}
-                    fill
-                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  />
-                </div>
-              )}
+        <motion.div
+          layout
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+        >
+          <AnimatePresence mode="popLayout">
+            {filteredBlogs.map((blog, index) => (
+              <motion.div
+                layout
+                key={blog.id}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                viewport={{ once: true, amount: 0.12 }}
+                transition={{
+                  duration: 0.5,
+                  delay: Math.min(index * 0.06, 0.24),
+                  ease: EASE_EXPO,
+                }}
+              >
+                <Link href={`/blogs/${blog.slug}`} className="block h-full group">
+                  <SpotlightCard className="h-full flex flex-col overflow-hidden glass-panel hover:border-accent/45 hover:-translate-y-1 transition-all duration-300">
+                    {blog.cover_image_url && (
+                      <div className="relative aspect-[16/10] bg-hover-bg overflow-hidden border-b border-border-primary/70">
+                        <Image
+                          src={blog.cover_image_url}
+                          alt={blog.title}
+                          fill
+                          className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        />
+                      </div>
+                    )}
 
-              {/* Content */}
-              <div className="flex flex-col flex-1 p-5 sm:p-6">
-                <div className="flex items-center justify-between text-xs text-text-muted mb-3">
-                  <span className="inline-flex items-center gap-1.5">
-                    <FiCalendar className="w-3.5 h-3.5" />
-                    {formatDate(blog.published_at)}
-                  </span>
-                  {blog.stars !== undefined && blog.stars > 0 && (
-                    <span className="inline-flex items-center gap-1 text-amber-500 font-medium">
-                      <FaStar className="w-3 h-3" />
-                      {blog.stars}
-                    </span>
-                  )}
-                </div>
+                    <div className="relative z-10 flex flex-col flex-1 p-5 sm:p-6">
+                      <div className="flex items-center justify-between font-mono text-[11px] text-text-muted mb-3">
+                        <span className="inline-flex items-center gap-1.5">
+                          <FiCalendar className="w-3.5 h-3.5 text-accent" />
+                          {formatDate(blog.published_at)}
+                        </span>
+                        {blog.stars !== undefined && blog.stars > 0 && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20 font-medium">
+                            <FaStar className="w-2.5 h-2.5" />
+                            {blog.stars}
+                          </span>
+                        )}
+                      </div>
 
-                <h3 className="text-base sm:text-lg font-semibold text-foreground tracking-tight leading-snug group-hover:text-text-secondary transition-colors mb-2">
-                  {blog.title}
-                </h3>
+                      <h3 className="font-display text-lg sm:text-xl font-semibold text-foreground tracking-tight leading-snug group-hover:text-accent transition-colors mb-2">
+                        {blog.title}
+                      </h3>
 
-                {blog.excerpt && (
-                  <p className="text-xs text-text-muted line-clamp-3 leading-relaxed flex-1 mb-4">
-                    {blog.excerpt}
-                  </p>
-                )}
+                      {blog.excerpt && (
+                        <p className="text-xs sm:text-sm text-text-secondary line-clamp-3 leading-relaxed flex-1 mb-4">
+                          {blog.excerpt}
+                        </p>
+                      )}
 
-                <div className="flex items-center gap-1.5 text-xs font-medium text-foreground mt-auto pt-4 border-t border-border-primary/40">
-                  <span>Read article</span>
-                  <FiArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
+                      <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-text-muted group-hover:text-foreground mt-auto pt-4 border-t border-border-primary/60">
+                        <span>Read article</span>
+                        <FiArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1 text-accent" />
+                      </div>
+                    </div>
+                  </SpotlightCard>
+                </Link>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </motion.div>
       )}
     </>
   );
