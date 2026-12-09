@@ -7,6 +7,7 @@ import {
   motion,
   useScroll,
   useTransform,
+  useSpring,
   useMotionValueEvent,
 } from "framer-motion";
 import { FiArrowUpRight, FiArrowRight, FiLayers } from "react-icons/fi";
@@ -93,7 +94,9 @@ export default function HorizontalShowcase({
   const hasProjects = projects.length > 0;
   const itemsCount = hasProjects ? projects.length : fallbackPillars.length;
   const [activeIndex, setActiveIndex] = useState(1);
-  const [maxShift, setMaxShift] = useState(0);
+  const [maxShift, setMaxShift] = useState(() =>
+    itemsCount <= 1 ? 0 : Math.min(900, (itemsCount - 1) * 240)
+  );
 
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -101,8 +104,15 @@ export default function HorizontalShowcase({
     if (!viewport || !track) return;
 
     const measure = () => {
-      const overflow = Math.max(0, track.scrollWidth - viewport.clientWidth);
-      setMaxShift(overflow > 16 ? overflow : 0);
+      if (itemsCount <= 1) {
+        setMaxShift(0);
+        return;
+      }
+      const paddingLeft = parseFloat(getComputedStyle(viewport).paddingLeft) || 0;
+      const availableWidth = Math.max(0, viewport.clientWidth - paddingLeft);
+      const overflow = Math.max(0, track.scrollWidth - availableWidth);
+      const minGlide = Math.round(track.scrollWidth * 0.22);
+      setMaxShift(Math.max(overflow, minGlide));
     };
 
     measure();
@@ -112,25 +122,23 @@ export default function HorizontalShowcase({
     return () => observer.disconnect();
   }, [itemsCount]);
 
-  const needsScrollRail = maxShift > 0;
-
   const { scrollYProgress } = useScroll({
     target: containerRef,
-    offset: needsScrollRail
-      ? ["start start", "end end"]
-      : ["start end", "end start"],
+    offset: ["start start", "end end"],
   });
 
-  const x = useTransform(scrollYProgress, [0, 1], [0, -maxShift]);
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 300,
+    damping: 34,
+    mass: 0.2,
+  });
+
+  const x = useTransform(smoothProgress, [0, 1], [0, -maxShift]);
 
   // Subtle opposing horizontal background typography drift
-  const watermarkX = useTransform(scrollYProgress, [0, 1], ["-6%", "12%"]);
+  const watermarkX = useTransform(smoothProgress, [0, 1], ["-6%", "12%"]);
 
-  useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    if (!needsScrollRail) {
-      setActiveIndex(1);
-      return;
-    }
+  useMotionValueEvent(smoothProgress, "change", (latest) => {
     const idx = Math.min(
       itemsCount,
       Math.max(1, Math.round(latest * Math.max(1, itemsCount - 1)) + 1)
@@ -138,25 +146,21 @@ export default function HorizontalShowcase({
     setActiveIndex((prev) => (prev === idx ? prev : idx));
   });
 
+  const scrollDistancePx = Math.max(320, maxShift);
+
   return (
     <section
       id="projects"
       aria-label="Projects showcase"
       className="relative w-full py-12 md:py-0"
     >
-      {/* ── Desktop: Scroll-Driven Horizontal Track (only pins when cards overflow viewport) ── */}
+      {/* ── Desktop: Sticky Scroll-Driven Horizontal Track ── */}
       <div
         ref={containerRef}
-        className={`hidden md:block relative ${needsScrollRail ? "" : "py-20 lg:py-24"}`}
-        style={needsScrollRail ? { height: `calc(100vh + ${maxShift}px)` } : undefined}
+        className="hidden md:block relative"
+        style={{ height: `calc(100vh + ${scrollDistancePx}px)` }}
       >
-        <div
-          className={
-            needsScrollRail
-              ? "sticky top-0 h-screen overflow-hidden flex flex-col justify-center"
-              : "relative overflow-hidden flex flex-col justify-center"
-          }
-        >
+        <div className="sticky top-0 h-screen pt-[var(--navbar-h)] overflow-hidden flex flex-col justify-center">
           {/* Opposing horizontal watermark */}
           <motion.div
             style={{ x: watermarkX }}
@@ -181,23 +185,21 @@ export default function HorizontalShowcase({
             </div>
 
             <div className="flex items-center gap-6">
-              {/* Progress Bar (shown when cards scroll horizontally) */}
-              {needsScrollRail && (
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs text-foreground font-medium tabular-nums">
-                    {String(activeIndex).padStart(2, "0")}
-                  </span>
-                  <div className="w-28 h-[2px] bg-border-primary rounded-full overflow-hidden">
-                    <motion.div
-                      className="h-full bg-accent origin-left"
-                      style={{ scaleX: scrollYProgress }}
-                    />
-                  </div>
-                  <span className="font-mono text-xs text-text-muted tabular-nums">
-                    {String(itemsCount).padStart(2, "0")}
-                  </span>
+              {/* Progress Bar */}
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-xs text-foreground font-medium tabular-nums">
+                  {String(activeIndex).padStart(2, "0")}
+                </span>
+                <div className="w-28 h-[2px] bg-border-primary rounded-full overflow-hidden">
+                  <motion.div
+                    className="h-full bg-accent origin-left"
+                    style={{ scaleX: smoothProgress }}
+                  />
                 </div>
-              )}
+                <span className="font-mono text-xs text-text-muted tabular-nums">
+                  {String(itemsCount).padStart(2, "0")}
+                </span>
+              </div>
 
               <Link
                 href={hasProjects ? "/projects" : "https://github.com/Shreyash0712"}
