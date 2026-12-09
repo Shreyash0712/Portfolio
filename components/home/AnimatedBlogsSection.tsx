@@ -60,7 +60,7 @@ export default function AnimatedBlogsSection({
       id="blogs"
       ref={sectionRef}
       aria-label="Recent writings"
-      className="relative w-full overflow-hidden py-8"
+      className="relative w-full overflow-x-clip py-8"
     >
       {/* Subtle Horizontal Parallax Divider Text */}
       <div

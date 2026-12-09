@@ -81,7 +81,6 @@
 }
 
 html {
-  overflow-y: auto;
   scroll-padding-top: calc(var(--navbar-h) + 1.5rem);
   scrollbar-width: none;
   -ms-overflow-style: none;

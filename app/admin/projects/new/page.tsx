@@ -11,7 +11,7 @@ export default async function NewProjectPage() {
 
   return (
     <main className="flex flex-1">
-      <div className="flex-1 p-6 md:p-10 overflow-auto">
+      <div className="flex-1 p-6 md:p-10">
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-2xl font-semibold tracking-tight">New Project</h1>
         </div>

@@ -1,13 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
   motion,
   useScroll,
   useTransform,
-  useSpring,
   useMotionValueEvent,
 } from "framer-motion";
 import { FiArrowUpRight, FiArrowRight, FiLayers } from "react-icons/fi";
@@ -89,38 +88,54 @@ export default function HorizontalShowcase({
   projects: ShowcaseProject[];
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
   const hasProjects = projects.length > 0;
   const itemsCount = hasProjects ? projects.length : fallbackPillars.length;
   const [activeIndex, setActiveIndex] = useState(1);
+  const [maxShift, setMaxShift] = useState(0);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
+    if (!viewport || !track) return;
+
+    const measure = () => {
+      const overflow = Math.max(0, track.scrollWidth - viewport.clientWidth);
+      setMaxShift(overflow > 16 ? overflow : 0);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [itemsCount]);
+
+  const needsScrollRail = maxShift > 0;
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
-    offset: ["start start", "end end"],
+    offset: needsScrollRail
+      ? ["start start", "end end"]
+      : ["start end", "end start"],
   });
 
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 180,
-    damping: 28,
-    mass: 0.4,
-  });
-
-  const maxTranslatePercent =
-    itemsCount <= 1 ? 0 : Math.min(72, (itemsCount - 1) * 20);
-  const x = useTransform(
-    smoothProgress,
-    [0, 1],
-    ["0%", `-${maxTranslatePercent}%`]
-  );
+  const x = useTransform(scrollYProgress, [0, 1], [0, -maxShift]);
 
   // Subtle opposing horizontal background typography drift
-  const watermarkX = useTransform(smoothProgress, [0, 1], ["-6%", "12%"]);
+  const watermarkX = useTransform(scrollYProgress, [0, 1], ["-6%", "12%"]);
 
-  useMotionValueEvent(smoothProgress, "change", (latest) => {
+  useMotionValueEvent(scrollYProgress, "change", (latest) => {
+    if (!needsScrollRail) {
+      setActiveIndex(1);
+      return;
+    }
     const idx = Math.min(
       itemsCount,
       Math.max(1, Math.round(latest * Math.max(1, itemsCount - 1)) + 1)
     );
-    setActiveIndex(idx);
+    setActiveIndex((prev) => (prev === idx ? prev : idx));
   });
 
   return (
@@ -129,13 +144,19 @@ export default function HorizontalShowcase({
       aria-label="Projects showcase"
       className="relative w-full py-12 md:py-0"
     >
-      {/* ── Desktop: Sticky Scroll-Driven Horizontal Track ── */}
+      {/* ── Desktop: Scroll-Driven Horizontal Track (only pins when cards overflow viewport) ── */}
       <div
         ref={containerRef}
-        className="hidden md:block relative"
-        style={{ height: `${Math.max(150, itemsCount * 52)}vh` }}
+        className={`hidden md:block relative ${needsScrollRail ? "" : "py-20 lg:py-24"}`}
+        style={needsScrollRail ? { height: `calc(100vh + ${maxShift}px)` } : undefined}
       >
-        <div className="sticky top-0 h-screen overflow-hidden flex flex-col justify-center">
+        <div
+          className={
+            needsScrollRail
+              ? "sticky top-0 h-screen overflow-hidden flex flex-col justify-center"
+              : "relative overflow-hidden flex flex-col justify-center"
+          }
+        >
           {/* Opposing horizontal watermark */}
           <motion.div
             style={{ x: watermarkX }}
@@ -160,21 +181,23 @@ export default function HorizontalShowcase({
             </div>
 
             <div className="flex items-center gap-6">
-              {/* Progress Bar */}
-              <div className="flex items-center gap-3">
-                <span className="font-mono text-xs text-foreground font-medium tabular-nums">
-                  {String(activeIndex).padStart(2, "0")}
-                </span>
-                <div className="w-28 h-[2px] bg-border-primary rounded-full overflow-hidden">
-                  <motion.div
-                    className="h-full bg-accent origin-left"
-                    style={{ scaleX: smoothProgress }}
-                  />
+              {/* Progress Bar (shown when cards scroll horizontally) */}
+              {needsScrollRail && (
+                <div className="flex items-center gap-3">
+                  <span className="font-mono text-xs text-foreground font-medium tabular-nums">
+                    {String(activeIndex).padStart(2, "0")}
+                  </span>
+                  <div className="w-28 h-[2px] bg-border-primary rounded-full overflow-hidden">
+                    <motion.div
+                      className="h-full bg-accent origin-left"
+                      style={{ scaleX: scrollYProgress }}
+                    />
+                  </div>
+                  <span className="font-mono text-xs text-text-muted tabular-nums">
+                    {String(itemsCount).padStart(2, "0")}
+                  </span>
                 </div>
-                <span className="font-mono text-xs text-text-muted tabular-nums">
-                  {String(itemsCount).padStart(2, "0")}
-                </span>
-              </div>
+              )}
 
               <Link
                 href={hasProjects ? "/projects" : "https://github.com/Shreyash0712"}
@@ -193,8 +216,12 @@ export default function HorizontalShowcase({
           </div>
 
           {/* Horizontal Card Track */}
-          <div className="w-full pl-[max(2.5rem,calc((100vw-72rem)/2+2.5rem))] relative z-10">
+          <div
+            ref={viewportRef}
+            className="w-full pl-[max(2.5rem,calc((100vw-72rem)/2+2.5rem))] relative z-10"
+          >
             <motion.div
+              ref={trackRef}
               style={{ x }}
               className="flex items-stretch gap-6 w-max pr-24 will-change-transform"
             >

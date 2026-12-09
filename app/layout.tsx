@@ -100,9 +100,9 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} ${playfair.variable} ${caveat.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} ${playfair.variable} ${caveat.variable} antialiased`}
     >
-      <body id="top" className="min-h-full flex flex-col bg-background text-foreground selection:bg-accent selection:text-white">
+      <body id="top" className="min-h-screen flex flex-col bg-background text-foreground selection:bg-accent selection:text-white">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

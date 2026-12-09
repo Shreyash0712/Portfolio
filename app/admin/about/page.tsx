@@ -64,7 +64,7 @@ export default function AboutAdminPage() {
         {loading ? (
           <div className="border border-border-primary rounded-xl min-h-[400px] animate-pulse bg-footer-bg" />
         ) : (
-          <TipTapEditor content={content} onChange={setContent} />
+          <TipTapEditor content={content} onChange={setContent} stickyToolbar={true} />
         )}
       </div>
     </main>
