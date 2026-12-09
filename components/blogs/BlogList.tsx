@@ -6,7 +6,6 @@ import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiSearch, FiArrowRight, FiCalendar, FiX } from "react-icons/fi";
 import { FaStar } from "react-icons/fa6";
-import { SpotlightCard } from "@/components/motion/Reveal";
 
 interface Blog {
   id: string;
@@ -80,7 +79,8 @@ export default function BlogList({
             )}
           </div>
           <span className="font-mono text-xs text-text-muted shrink-0">
-            {filteredBlogs.length} {filteredBlogs.length === 1 ? "article" : "articles"}
+            {filteredBlogs.length}{" "}
+            {filteredBlogs.length === 1 ? "article" : "articles"}
           </span>
         </div>
       )}
@@ -107,8 +107,8 @@ export default function BlogList({
               <motion.div
                 layout
                 key={blog.id}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, x: -16 }}
+                whileInView={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, scale: 0.96 }}
                 viewport={{ once: true, amount: 0.12 }}
                 transition={{
@@ -117,50 +117,54 @@ export default function BlogList({
                   ease: EASE_EXPO,
                 }}
               >
-                <Link href={`/blogs/${blog.slug}`} className="block h-full group">
-                  <SpotlightCard className="h-full flex flex-col overflow-hidden glass-panel hover:border-accent/45 hover:-translate-y-1 transition-all duration-300">
-                    {blog.cover_image_url && (
-                      <div className="relative aspect-[16/10] bg-hover-bg overflow-hidden border-b border-border-primary/70">
-                        <Image
-                          src={blog.cover_image_url}
-                          alt={blog.title}
-                          fill
-                          className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                        />
-                      </div>
+                <Link
+                  href={`/blogs/${blog.slug}`}
+                  className="group relative flex flex-col h-full rounded-2xl border border-border-primary bg-card overflow-hidden hover:border-foreground/25 hover:-translate-y-1 transition-all duration-300"
+                >
+                  {/* Clean horizontal top accent sweep on hover */}
+                  <span className="absolute top-0 inset-x-0 h-[2px] bg-accent origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-out z-20" />
+
+                  {blog.cover_image_url && (
+                    <div className="relative aspect-[16/10] bg-hover-bg overflow-hidden border-b border-border-primary/70">
+                      <Image
+                        src={blog.cover_image_url}
+                        alt={blog.title}
+                        fill
+                        className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex flex-col flex-1 p-5 sm:p-6">
+                    <div className="flex items-center justify-between font-mono text-[11px] text-text-muted mb-3">
+                      <span className="inline-flex items-center gap-1.5">
+                        <FiCalendar className="w-3.5 h-3.5 text-accent" />
+                        {formatDate(blog.published_at)}
+                      </span>
+                      {blog.stars !== undefined && blog.stars > 0 && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20 font-medium">
+                          <FaStar className="w-2.5 h-2.5" />
+                          {blog.stars}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="font-display text-lg sm:text-xl font-semibold text-foreground tracking-tight leading-snug group-hover:text-accent transition-colors mb-2">
+                      {blog.title}
+                    </h3>
+
+                    {blog.excerpt && (
+                      <p className="text-xs sm:text-sm text-text-secondary line-clamp-3 leading-relaxed flex-1 mb-4">
+                        {blog.excerpt}
+                      </p>
                     )}
 
-                    <div className="relative z-10 flex flex-col flex-1 p-5 sm:p-6">
-                      <div className="flex items-center justify-between font-mono text-[11px] text-text-muted mb-3">
-                        <span className="inline-flex items-center gap-1.5">
-                          <FiCalendar className="w-3.5 h-3.5 text-accent" />
-                          {formatDate(blog.published_at)}
-                        </span>
-                        {blog.stars !== undefined && blog.stars > 0 && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20 font-medium">
-                            <FaStar className="w-2.5 h-2.5" />
-                            {blog.stars}
-                          </span>
-                        )}
-                      </div>
-
-                      <h3 className="font-display text-lg sm:text-xl font-semibold text-foreground tracking-tight leading-snug group-hover:text-accent transition-colors mb-2">
-                        {blog.title}
-                      </h3>
-
-                      {blog.excerpt && (
-                        <p className="text-xs sm:text-sm text-text-secondary line-clamp-3 leading-relaxed flex-1 mb-4">
-                          {blog.excerpt}
-                        </p>
-                      )}
-
-                      <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-text-muted group-hover:text-foreground mt-auto pt-4 border-t border-border-primary/60">
-                        <span>Read article</span>
-                        <FiArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1 text-accent" />
-                      </div>
+                    <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider text-text-muted group-hover:text-foreground mt-auto pt-4 border-t border-border-primary/60">
+                      <span>Read article</span>
+                      <FiArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1 text-accent" />
                     </div>
-                  </SpotlightCard>
+                  </div>
                 </Link>
               </motion.div>
             ))}

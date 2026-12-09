@@ -1,139 +1,111 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useRef } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
 
 export default function HeroArtisticBackground() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const spotlightRef = useRef<HTMLDivElement>(null);
-  const parallaxRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-
-    let rafScroll = 0;
-    const handleScroll = () => {
-      if (prefersReducedMotion || !parallaxRef.current) return;
-      if (rafScroll) return;
-      rafScroll = requestAnimationFrame(() => {
-        const y = Math.min(window.scrollY, 1000);
-        if (parallaxRef.current) {
-          parallaxRef.current.style.transform = `translate3d(0, ${y * 0.22}px, 0)`;
-        }
-        rafScroll = 0;
-      });
-    };
-
-    const handlePointerMove = (e: PointerEvent) => {
-      if (!containerRef.current || !spotlightRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-
-      if (x >= -100 && x <= rect.width + 100 && y >= -100 && y <= rect.height + 100) {
-        spotlightRef.current.style.opacity = "1";
-        spotlightRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      } else {
-        spotlightRef.current.style.opacity = "0";
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("pointermove", handlePointerMove, { passive: true });
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("pointermove", handlePointerMove);
-      if (rafScroll) cancelAnimationFrame(rafScroll);
-    };
-  }, []);
+  const { scrollY } = useScroll();
+  const trackOneX = useTransform(scrollY, [0, 900], ["0%", "-14%"]);
+  const trackTwoX = useTransform(scrollY, [0, 900], ["0%", "14%"]);
+  const gridY = useTransform(scrollY, [0, 900], [0, 90]);
 
   return (
     <div
-      ref={containerRef}
-      className="pointer-events-none absolute inset-x-0 top-0 w-full h-[125vh] min-h-[820px] overflow-hidden z-0 select-none"
+      className="pointer-events-none absolute inset-x-0 top-0 w-full h-[115vh] min-h-[780px] overflow-hidden z-0 select-none"
       aria-hidden="true"
     >
-      {/* Subtle Parallax Atmospheric Art Backdrop */}
-      <div ref={parallaxRef} className="absolute inset-0 will-change-transform">
-        {/* Dark Mode Backdrop */}
-        <div className="hidden dark:block absolute inset-0">
-          <div className="block sm:hidden absolute inset-0">
-            <Image
-              src="/nature-dark-mobile.jpg"
-              alt=""
-              fill
-              priority
-              className="object-cover object-center opacity-35 saturate-[0.85] contrast-[1.08]"
-              sizes="100vw"
-            />
-          </div>
-          <div className="hidden sm:block absolute inset-0">
-            <Image
-              src="/nature-dark.jpg"
-              alt=""
-              fill
-              priority
-              className="object-cover object-center opacity-30 saturate-[0.85] contrast-[1.08]"
-              sizes="100vw"
-            />
-          </div>
-        </div>
+      {/* Crisp Architectural Grid with Smooth Radial Mask */}
+      <motion.div
+        style={{
+          y: gridY,
+          maskImage:
+            "radial-gradient(ellipse 85% 68% at 50% 38%, black 35%, transparent 100%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 85% 68% at 50% 38%, black 35%, transparent 100%)",
+        }}
+        className="absolute inset-0 bg-arch-grid opacity-60 dark:opacity-45 will-change-transform"
+      />
 
-        {/* Light Mode Backdrop */}
-        <div className="block dark:hidden absolute inset-0">
-          <div className="block sm:hidden absolute inset-0">
-            <Image
-              src="/nature-light-mobile.jpg"
-              alt=""
-              fill
-              priority
-              className="object-cover object-center opacity-35 saturate-[0.9] contrast-[1.05]"
-              sizes="100vw"
-            />
-          </div>
-          <div className="hidden sm:block absolute inset-0">
-            <Image
-              src="/nature-light.jpg"
-              alt=""
-              fill
-              priority
-              className="object-cover object-center opacity-30 saturate-[0.9] contrast-[1.05]"
-              sizes="100vw"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Crisp Architectural Grid Overlay with Radial Fade */}
+      {/* Subtle Fine Dot Matrix Accent */}
       <div
-        className="absolute inset-0 bg-arch-grid opacity-[0.45] dark:opacity-[0.35]"
+        className="absolute inset-0 bg-dot-matrix opacity-35 dark:opacity-25"
         style={{
           maskImage:
-            "radial-gradient(ellipse 80% 65% at 50% 35%, black 30%, transparent 100%)",
+            "radial-gradient(ellipse 65% 55% at 72% 40%, black 15%, transparent 85%)",
           WebkitMaskImage:
-            "radial-gradient(ellipse 80% 65% at 50% 35%, black 30%, transparent 100%)",
+            "radial-gradient(ellipse 65% 55% at 72% 40%, black 15%, transparent 85%)",
         }}
       />
 
-      {/* Ambient Atmospheric Glow Orbs */}
-      <div className="absolute -top-24 left-[12%] w-[360px] sm:w-[520px] h-[360px] sm:h-[520px] rounded-full bg-[#ff5533]/12 dark:bg-[#ff6b4a]/16 blur-[120px] animate-pulse-glow" />
-      <div className="absolute top-[22%] right-[6%] w-[300px] sm:w-[440px] h-[300px] sm:h-[440px] rounded-full bg-indigo-500/10 dark:bg-indigo-400/12 blur-[130px]" />
+      {/* Clean Horizontal Parallax Guide Lines */}
+      <div className="absolute inset-0 flex flex-col justify-between py-28 opacity-45 dark:opacity-35">
+        <motion.div
+          style={{ x: trackOneX }}
+          className="flex items-center gap-12 whitespace-nowrap will-change-transform"
+        >
+          <div className="h-px w-[45vw] bg-gradient-to-r from-transparent via-border-primary to-accent/40" />
+          <span className="font-mono text-[10px] tracking-[0.28em] uppercase text-text-muted/60">
+            01 // ARCHITECTURE
+          </span>
+          <div className="h-px w-[65vw] bg-gradient-to-r from-accent/30 via-border-primary to-transparent" />
+        </motion.div>
 
-      {/* GPU Pointer Spotlight */}
-      <div
-        ref={spotlightRef}
-        className="hidden md:block absolute -top-64 -left-64 w-[512px] h-[512px] rounded-full opacity-0 transition-opacity duration-500 will-change-transform"
-        style={{
-          background:
-            "radial-gradient(circle, var(--accent-glow) 0%, transparent 65%)",
-        }}
-      />
+        <motion.div
+          style={{ x: trackTwoX }}
+          className="flex items-center gap-12 whitespace-nowrap -ml-32 will-change-transform"
+        >
+          <div className="h-px w-[55vw] bg-gradient-to-r from-transparent via-border-primary to-transparent" />
+          <span className="font-mono text-[10px] tracking-[0.28em] uppercase text-text-muted/60">
+            02 // SYSTEMS &amp; MOTION
+          </span>
+          <div className="h-px w-[55vw] bg-gradient-to-r from-transparent via-border-primary to-transparent" />
+        </motion.div>
+      </div>
 
-      {/* Bottom Fade into Page Background */}
-      <div className="absolute inset-x-0 bottom-0 h-56 sm:h-72 bg-gradient-to-t from-background via-background/85 to-transparent" />
+      {/* Minimal Rotating Geometric Reticle (Top Right, Zero Glow) */}
+      <motion.svg
+        animate={{ rotate: 360 }}
+        transition={{ duration: 90, repeat: Infinity, ease: "linear" }}
+        viewBox="0 0 400 400"
+        fill="none"
+        className="hidden sm:block absolute -top-24 -right-24 w-[420px] h-[420px] text-border-primary opacity-75"
+      >
+        <circle
+          cx="200"
+          cy="200"
+          r="160"
+          stroke="currentColor"
+          strokeWidth="1"
+          strokeDasharray="6 10"
+        />
+        <circle
+          cx="200"
+          cy="200"
+          r="112"
+          stroke="currentColor"
+          strokeWidth="0.75"
+        />
+        <line
+          x1="200"
+          y1="20"
+          x2="200"
+          y2="380"
+          stroke="currentColor"
+          strokeWidth="0.75"
+          strokeDasharray="3 8"
+        />
+        <line
+          x1="20"
+          y1="200"
+          x2="380"
+          y2="200"
+          stroke="currentColor"
+          strokeWidth="0.75"
+          strokeDasharray="3 8"
+        />
+      </motion.svg>
+
+      {/* Clean Bottom Fade into Page Background */}
+      <div className="absolute inset-x-0 bottom-0 h-44 sm:h-56 bg-gradient-to-t from-background via-background/85 to-transparent" />
     </div>
   );
 }

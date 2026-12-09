@@ -43,7 +43,7 @@ const fallbackPillars: PillarCard[] = [
     category: "System Design",
     title: "Full-Stack Product Architecture",
     description:
-      "End-to-end Next.js & PostgreSQL systems designed with clean boundaries, strict TypeScript contracts, and instant perceived performance.",
+      "End-to-end Next.js & PostgreSQL systems designed with clean boundaries, strict TypeScript contracts, and fast perceived performance.",
     tags: ["Next.js 16", "PostgreSQL", "Drizzle ORM"],
     href: "/projects",
     cta: "Explore Projects",
@@ -65,7 +65,7 @@ const fallbackPillars: PillarCard[] = [
     category: "Motion & Craft",
     title: "Choreographed Interactive UI",
     description:
-      "Physics-based spring transitions, scroll-linked timelines, and tactile micro-interactions that elevate clarity without sacrificing speed.",
+      "Physics-based spring transitions, scroll-linked timelines, and crisp layout motion that elevate clarity without sacrificing speed.",
     tags: ["Framer Motion", "Lenis", "Tailwind v4"],
     href: "/blogs",
     cta: "Read Notes",
@@ -104,46 +104,47 @@ export default function HorizontalShowcase({
     mass: 0.4,
   });
 
-  // Translate horizontally based on number of cards
-  const maxTranslatePercent = Math.max(25, (itemsCount - 1) * 26);
+  const maxTranslatePercent =
+    itemsCount <= 1 ? 0 : Math.min(72, (itemsCount - 1) * 20);
   const x = useTransform(
     smoothProgress,
     [0, 1],
     ["0%", `-${maxTranslatePercent}%`]
   );
 
-  // Opposing subtle background watermark drift
-  const watermarkX = useTransform(smoothProgress, [0, 1], ["-8%", "14%"]);
+  // Subtle opposing horizontal background typography drift
+  const watermarkX = useTransform(smoothProgress, [0, 1], ["-6%", "12%"]);
 
   useMotionValueEvent(smoothProgress, "change", (latest) => {
     const idx = Math.min(
       itemsCount,
-      Math.max(1, Math.round(latest * (itemsCount - 1)) + 1)
+      Math.max(1, Math.round(latest * Math.max(1, itemsCount - 1)) + 1)
     );
     setActiveIndex(idx);
   });
 
   return (
     <section
-      aria-label="Horizontal showcase"
+      id="projects"
+      aria-label="Projects showcase"
       className="relative w-full py-12 md:py-0"
     >
-      {/* ── Desktop: Sticky Scroll-Driven Horizontal Rail ── */}
+      {/* ── Desktop: Sticky Scroll-Driven Horizontal Track ── */}
       <div
         ref={containerRef}
         className="hidden md:block relative"
-        style={{ height: `${Math.max(180, itemsCount * 58)}vh` }}
+        style={{ height: `${Math.max(150, itemsCount * 52)}vh` }}
       >
         <div className="sticky top-0 h-screen overflow-hidden flex flex-col justify-center">
           {/* Opposing horizontal watermark */}
           <motion.div
             style={{ x: watermarkX }}
-            className="pointer-events-none absolute top-1/2 -translate-y-1/2 left-0 whitespace-nowrap font-display text-[9rem] lg:text-[12rem] font-bold tracking-tighter text-foreground/[0.03] select-none"
+            className="pointer-events-none absolute top-1/2 -translate-y-1/2 left-0 whitespace-nowrap font-display text-[9rem] lg:text-[12rem] font-bold tracking-tighter text-foreground/[0.03] select-none will-change-transform"
             aria-hidden="true"
           >
             {hasProjects
-              ? "SELECTED WORK • ARCHITECTURE • INTERFACE • "
-              : "ARCHITECTURE • INTELLIGENCE • MOTION • CRAFT • "}
+              ? "PROJECTS • ENGINEERING • ARCHITECTURE • "
+              : "ARCHITECTURE • INTELLIGENCE • SYSTEMS • "}
           </motion.div>
 
           {/* Header Bar */}
@@ -151,12 +152,10 @@ export default function HorizontalShowcase({
             <div>
               <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-text-muted mb-2">
                 <span className="w-2 h-2 rounded-full bg-accent" />
-                <span>
-                  {hasProjects ? "Horizontal Reel" : "Engineering Pillars"}
-                </span>
+                <span>{hasProjects ? "01 / Selected Work" : "01 / Capabilities"}</span>
               </div>
               <h2 className="font-display text-3xl lg:text-4xl font-bold tracking-tight text-foreground">
-                {hasProjects ? "Work in Motion" : "How I Build Systems"}
+                {hasProjects ? "Projects" : "Projects & Architecture"}
               </h2>
             </div>
 
@@ -178,11 +177,17 @@ export default function HorizontalShowcase({
               </div>
 
               <Link
-                href={hasProjects ? "/projects" : "/about"}
+                href={hasProjects ? "/projects" : "https://github.com/Shreyash0712"}
+                target={hasProjects ? undefined : "_blank"}
+                rel={hasProjects ? undefined : "noopener noreferrer"}
                 className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-text-secondary hover:text-accent transition-colors"
               >
-                <span>{hasProjects ? "All projects" : "Explore stack"}</span>
-                <FiArrowRight className="w-3.5 h-3.5" />
+                <span>{hasProjects ? "View all projects" : "Browse GitHub"}</span>
+                {hasProjects ? (
+                  <FiArrowRight className="w-3.5 h-3.5" />
+                ) : (
+                  <FiArrowUpRight className="w-3.5 h-3.5" />
+                )}
               </Link>
             </div>
           </div>
@@ -197,9 +202,9 @@ export default function HorizontalShowcase({
                 ? projects.map((project, i) => (
                     <div
                       key={project.id}
-                      className="w-[420px] lg:w-[470px] shrink-0"
+                      className="w-[410px] lg:w-[460px] shrink-0"
                     >
-                      <SpotlightCard className="h-full flex flex-col overflow-hidden glass-panel hover:border-accent/50 group">
+                      <SpotlightCard className="h-full flex flex-col overflow-hidden glass-panel hover:border-foreground/25 hover:-translate-y-1 transition-all duration-300 group">
                         <Link
                           href={`/projects/${project.slug}`}
                           className="relative aspect-[16/9] bg-hover-bg overflow-hidden block border-b border-border-primary"
@@ -210,30 +215,32 @@ export default function HorizontalShowcase({
                               alt={project.title}
                               fill
                               className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                              sizes="470px"
+                              sizes="460px"
                             />
                           ) : (
                             <div className="absolute inset-0 bg-dot-matrix flex items-center justify-center">
                               <span className="font-display text-5xl font-bold text-foreground/15">
-                                0{i + 1}
+                                {String(i + 1).padStart(2, "0")}
                               </span>
                             </div>
                           )}
-                          <span className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-full glass-panel font-mono text-[10px] uppercase tracking-widest text-foreground">
-                            0{i + 1} / Case Study
-                          </span>
                         </Link>
 
                         <div className="relative z-10 p-6 flex flex-col flex-1">
-                          <div className="flex flex-wrap gap-1.5 mb-3">
-                            {project.technologies?.slice(0, 3).map((tech, idx) => (
-                              <span
-                                key={idx}
-                                className="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-hover-bg border border-border-primary text-text-secondary"
-                              >
-                                {tech}
-                              </span>
-                            ))}
+                          <div className="flex items-center justify-between gap-2 mb-3">
+                            <div className="flex flex-wrap gap-1.5">
+                              {project.technologies?.slice(0, 3).map((tech, idx) => (
+                                <span
+                                  key={idx}
+                                  className="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-hover-bg border border-border-primary text-text-secondary"
+                                >
+                                  {tech}
+                                </span>
+                              ))}
+                            </div>
+                            <span className="font-mono text-[11px] text-text-muted">
+                              {String(i + 1).padStart(2, "0")}
+                            </span>
                           </div>
 
                           <Link href={`/projects/${project.slug}`}>
@@ -258,7 +265,7 @@ export default function HorizontalShowcase({
                                   className="inline-flex items-center gap-1.5 text-text-secondary hover:text-foreground transition-colors"
                                 >
                                   <FaGithub className="w-3.5 h-3.5" />
-                                  <span>Repo</span>
+                                  <span>Code</span>
                                 </a>
                               )}
                               {project.demo_link && (
@@ -277,8 +284,8 @@ export default function HorizontalShowcase({
                               href={`/projects/${project.slug}`}
                               className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-accent hover:underline underline-offset-4"
                             >
-                              Inspect
-                              <FiArrowRight className="w-3.5 h-3.5" />
+                              View
+                              <FiArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                             </Link>
                           </div>
                         </div>
@@ -290,7 +297,7 @@ export default function HorizontalShowcase({
                       key={pillar.id}
                       className="w-[410px] lg:w-[450px] shrink-0"
                     >
-                      <SpotlightCard className="p-7 h-full min-h-[310px] flex flex-col justify-between glass-panel hover:border-accent/50 group">
+                      <SpotlightCard className="p-7 h-full min-h-[300px] flex flex-col justify-between glass-panel hover:border-foreground/25 hover:-translate-y-1 transition-all duration-300 group">
                         <div className="relative z-10">
                           <div className="flex items-center justify-between mb-6">
                             <span className="font-mono text-xs text-accent font-medium">
@@ -333,21 +340,26 @@ export default function HorizontalShowcase({
         </div>
       </div>
 
-      {/* ── Mobile / Tablet: Swipeable Snap-Scroll Horizontal Rail ── */}
+      {/* ── Mobile / Tablet: Swipeable Snap-Scroll Horizontal Track ── */}
       <div className="md:hidden w-full">
         <div className="px-6 mb-5 flex items-end justify-between">
           <div>
             <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted mb-1">
               <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-              <span>{hasProjects ? "Horizontal Reel" : "Engineering Pillars"}</span>
+              <span>{hasProjects ? "01 / Selected Work" : "01 / Capabilities"}</span>
             </div>
             <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
-              {hasProjects ? "Work in Motion" : "How I Build Systems"}
+              {hasProjects ? "Projects" : "Projects & Architecture"}
             </h2>
           </div>
-          <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">
-            Swipe &rarr;
-          </span>
+          <Link
+            href={hasProjects ? "/projects" : "https://github.com/Shreyash0712"}
+            target={hasProjects ? undefined : "_blank"}
+            rel={hasProjects ? undefined : "noopener noreferrer"}
+            className="font-mono text-[10px] uppercase tracking-wider text-text-muted hover:text-accent"
+          >
+            {hasProjects ? "All →" : "GitHub →"}
+          </Link>
         </div>
 
         <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory px-6 pb-4">
@@ -373,7 +385,7 @@ export default function HorizontalShowcase({
                       ) : (
                         <div className="absolute inset-0 bg-dot-matrix flex items-center justify-center">
                           <span className="font-display text-4xl font-bold text-foreground/20">
-                            0{i + 1}
+                            {String(i + 1).padStart(2, "0")}
                           </span>
                         </div>
                       )}
@@ -391,7 +403,7 @@ export default function HorizontalShowcase({
                         href={`/projects/${project.slug}`}
                         className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-accent"
                       >
-                        View Case Study
+                        View Project
                         <FiArrowRight className="w-3 h-3" />
                       </Link>
                     </div>

@@ -16,7 +16,7 @@ export default function ScrollProgress() {
       aria-hidden="true"
     >
       <motion.div
-        className="h-full origin-left bg-gradient-to-r from-[#ff5533] via-[#ff8f73] to-amber-400 shadow-[0_0_10px_rgba(255,85,51,0.55)]"
+        className="h-full origin-left bg-accent"
         style={{ scaleX }}
       />
     </div>
